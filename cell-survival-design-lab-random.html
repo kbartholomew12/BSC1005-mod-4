@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cell Survival Design Lab</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --vc-red: #bf311a;
+      --vc-red-dark: #8f1f12;
+      --vc-gold: #f2b705;
+      --vc-cream: #fff7e6;
+      --ink: #1f2933;
+      --muted: #5f6b7a;
+      --line: #d8dee6;
+      --soft: #f7f9fb;
+      --white: #ffffff;
+      --success: #256c3b;
+      --warning: #9a5b00;
+      --focus: #005fcc;
+      --radius: 18px;
+      --shadow: 0 12px 30px rgba(31, 41, 51, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #fffaf1 0%, #f4f6f8 42%, #ffffff 100%);
+      line-height: 1.55;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .hero {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(242, 183, 5, 0.32), transparent 28%),
+        radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.25), transparent 24%),
+        linear-gradient(135deg, var(--vc-red) 0%, var(--vc-red-dark) 100%);
+      color: var(--white);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      bottom: -110px;
+      width: 300px;
+      height: 300px;
+      border: 30px solid rgba(255,255,255,0.12);
+      border-radius: 50%;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(2rem, 4vw, 3.35rem);
+      line-height: 1.06;
+    }
+
+    .hero p {
+      max-width: 840px;
+      font-size: 1.08rem;
+      margin: 0 0 18px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .hero-card strong {
+      display: block;
+      color: var(--vc-gold);
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      margin: 18px 0;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(31, 41, 51, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .progress-wrap {
+      flex: 1 1 320px;
+      min-width: 240px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: #edf1f5;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #d8dee6;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--vc-red), var(--vc-gold));
+      transition: width 0.25s ease;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button, .button-like {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.96rem;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    button:hover, .button-like:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(31,41,51,0.14);
+    }
+
+    button:focus, a:focus, input:focus, textarea:focus, select:focus {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .btn-primary { background: var(--vc-red); color: #fff; }
+    .btn-secondary { background: #243447; color: #fff; }
+    .btn-light { background: #ffffff; color: var(--vc-red-dark); border: 1px solid var(--line); }
+    .btn-gold { background: var(--vc-gold); color: #2d2200; }
+    .btn-disabled, button:disabled { background: #c8ced6; color: #4b5563; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .side-panel {
+      position: sticky;
+      top: 92px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 22px rgba(31,41,51,0.08);
+      padding: 16px;
+    }
+
+    .side-panel h2 {
+      margin: 0 0 10px;
+      font-size: 1.12rem;
+    }
+
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .step-list a {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+    }
+
+    .step-list a:hover { background: var(--soft); border-color: var(--line); }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #eef2f6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: var(--vc-red-dark);
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 22px rgba(31,41,51,0.08);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: linear-gradient(90deg, #fff3cf, #ffffff);
+      border-bottom: 1px solid var(--line);
+      padding: 18px 20px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--vc-red-dark);
+    }
+
+    .card-header p { margin: 6px 0 0; color: var(--muted); }
+
+    .card-body { padding: 20px; }
+
+    .callout {
+      border-left: 6px solid var(--vc-gold);
+      background: var(--vc-cream);
+      padding: 14px 16px;
+      border-radius: 14px;
+      margin: 14px 0;
+    }
+
+    .callout strong { color: #6a4200; }
+
+    .scenario-card {
+      border: 2px solid var(--vc-red);
+      background: linear-gradient(135deg, #fff7f4, #ffffff);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .scenario-card h3 { margin: 0 0 8px; color: var(--vc-red-dark); }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .badge-box {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .badge-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 3px;
+    }
+
+    label {
+      font-weight: 800;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      border: 1px solid #b8c2cc;
+      border-radius: 12px;
+      padding: 12px;
+      font: inherit;
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    textarea { min-height: 118px; resize: vertical; }
+
+    .help-text {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 5px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .choice {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 12px 12px 12px 42px;
+      background: #ffffff;
+      min-height: 62px;
+    }
+
+    .choice input {
+      position: absolute;
+      left: 14px;
+      top: 15px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .choice strong { display: block; margin-bottom: 2px; }
+    .choice small { color: var(--muted); }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .pill {
+      background: #eef2f6;
+      color: #243447;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .structure-explanations {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .structure-explanation {
+      border: 1px dashed #b8c2cc;
+      border-radius: 14px;
+      padding: 12px;
+      background: #fbfcfd;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      display: none;
+      font-weight: 700;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.good { background: #eaf7ee; color: var(--success); border: 1px solid #b8dfc3; }
+    .feedback.warn { background: #fff3d6; color: var(--warning); border: 1px solid #f4d38a; }
+    .feedback.bad { background: #ffe8e4; color: #8f1f12; border: 1px solid #f2b1a5; }
+
+    .report-preview {
+      white-space: pre-wrap;
+      background: #fbfcfd;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      min-height: 260px;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .blueprint {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .cell-visual {
+      min-height: 270px;
+      border: 2px solid #d8dee6;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 35% 45%, rgba(242, 183, 5, 0.28) 0 18%, transparent 19%),
+        radial-gradient(circle at 64% 52%, rgba(191, 49, 26, 0.16) 0 12%, transparent 13%),
+        radial-gradient(circle at 58% 28%, rgba(36, 52, 71, 0.10) 0 8%, transparent 9%),
+        linear-gradient(135deg, #ffffff, #f6f8fb);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .cell-visual::before {
+      content: "";
+      position: absolute;
+      inset: 24px;
+      border: 8px solid rgba(191, 49, 26, 0.38);
+      border-radius: 48% 52% 44% 56% / 52% 48% 54% 46%;
+      background: rgba(255,255,255,0.34);
+    }
+
+    .cell-visual.prokaryotic::before {
+      border-radius: 48px;
+      transform: rotate(-8deg);
+    }
+
+    .cell-visual.plant::before {
+      border-radius: 18px;
+      border-width: 10px;
+      border-color: rgba(37, 108, 59, 0.45);
+    }
+
+    .cell-visual .visual-label {
+      position: relative;
+      z-index: 1;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      font-weight: 900;
+      max-width: 80%;
+    }
+
+    .blueprint-list {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .blueprint-list h3 { margin: 0 0 8px; }
+    .blueprint-list ul { margin: 8px 0 0 18px; padding: 0; }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #ffffff;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 13px 15px;
+      font-weight: 900;
+      color: var(--vc-red-dark);
+      background: #fff7e6;
+    }
+
+    details > div { padding: 14px 15px; }
+
+    .required { color: var(--vc-red-dark); font-weight: 900; }
+
+    .footer-note {
+      margin: 24px 0;
+      padding: 16px;
+      background: #243447;
+      color: #ffffff;
+      border-radius: var(--radius);
+    }
+
+    .footer-note code {
+      color: #fff3cf;
+      word-break: break-word;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .side-panel { position: static; }
+      .hero-grid, .field-grid, .choice-grid, .mini-grid, .scenario-grid, .blueprint { grid-template-columns: 1fr; }
+      .toolbar { position: static; }
+    }
+
+    @media print {
+      .toolbar, .side-panel, button, .footer-note { display: none !important; }
+      .grid { display: block; }
+      .card { box-shadow: none; break-inside: avoid; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <span class="eyebrow">Interactive Biology Assessment</span>
+      <h1>Cell Survival Design Lab</h1>
+      <p>You are a cell design consultant. Build a biologically reasonable cell for a challenging environment, defend your choices, stress-test one structure, and download your final PDF for Canvas submission.</p>
+      <div class="hero-grid" aria-label="Assignment overview">
+        <div class="hero-card"><strong>Purpose</strong>Apply cell structure and function to a real survival problem.</div>
+        <div class="hero-card"><strong>Task</strong>Design, explain, and stress-test a cell.</div>
+        <div class="hero-card"><strong>Submit</strong>Download your PDF and upload it to Canvas.</div>
+      </div>
+    </header>
+
+    <div class="toolbar" role="region" aria-label="Progress and actions">
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Completion progress</span><span id="progressText">0%</span></div>
+        <div class="progress-bar" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="button-row">
+        <button class="btn-light" type="button" onclick="saveDraft()">Save Draft</button>
+        <button class="btn-light" type="button" onclick="loadDraft()">Load Draft</button>
+        <button class="btn-secondary" type="button" onclick="buildReport(true)">Preview Report</button>
+        <button class="btn-primary" type="button" id="downloadBtn" onclick="downloadPDF()" disabled>Download PDF</button>
+      </div>
+    </div>
+
+    <main class="grid">
+      <nav class="side-panel" aria-label="Assignment sections">
+        <h2>Sections</h2>
+        <ol class="step-list">
+          <li><a href="#start"><span class="step-num">1</span><span>Student info and scenario</span></a></li>
+          <li><a href="#celltype"><span class="step-num">2</span><span>Cell type decision</span></a></li>
+          <li><a href="#size"><span class="step-num">3</span><span>Microscope and size</span></a></li>
+          <li><a href="#membrane"><span class="step-num">4</span><span>Plasma membrane</span></a></li>
+          <li><a href="#structures"><span class="step-num">5</span><span>Internal structures</span></a></li>
+          <li><a href="#endomembrane"><span class="step-num">6</span><span>Endomembrane system</span></a></li>
+          <li><a href="#energy"><span class="step-num">7</span><span>Energy plan</span></a></li>
+          <li><a href="#outside"><span class="step-num">8</span><span>Support/outside features</span></a></li>
+          <li><a href="#stress"><span class="step-num">9</span><span>Stress test</span></a></li>
+          <li><a href="#report"><span class="step-num">10</span><span>Preview and PDF</span></a></li>
+        </ol>
+        <div class="callout"><strong>Tip:</strong> Your answers should explain why each structure helps the cell survive in your assigned environment.</div>
+      </nav>
+
+      <section>
+        <article class="card" id="start">
+          <div class="card-header">
+            <h2>1. Student Info and Survival Scenario</h2>
+            <p>Enter your name, then generate a random survival scenario for your submission. The scenario will stay with your saved draft and final PDF.</p>
+          </div>
+          <div class="card-body">
+            <div class="field-grid">
+              <div>
+                <label for="studentName">Student name <span class="required">*</span></label>
+                <input id="studentName" type="text" placeholder="Enter your full name" oninput="updateProgress()" />
+              </div>
+
+            </div>
+
+            <div class="button-row" style="margin-top: 16px;">
+              <button class="btn-gold" type="button" onclick="generateScenario()">Generate Random Scenario</button>
+              <button class="btn-light" type="button" onclick="clearAll()">Start Over</button>
+            </div>
+
+            <div id="scenarioOutput" class="scenario-card" aria-live="polite" style="display:none;">
+              <h3>Your Survival Scenario</h3>
+              <p id="scenarioIntro"></p>
+              <div class="scenario-grid">
+                <div class="badge-box"><span>Environment</span><strong id="environmentText"></strong></div>
+                <div class="badge-box"><span>Survival pressure</span><strong id="pressureText"></strong></div>
+                <div class="badge-box"><span>Membrane challenge</span><strong id="membraneChallengeText"></strong></div>
+                <div class="badge-box"><span>Stress-test structure</span><strong id="stressStructureText"></strong></div>
+              </div>
+            </div>
+
+            <div id="scenarioFeedback" class="feedback"></div>
+          </div>
+        </article>
+
+        <article class="card" id="celltype">
+          <div class="card-header">
+            <h2>2. Cell Type Decision</h2>
+            <p>Choose the type of cell you are designing and defend that choice.</p>
+          </div>
+          <div class="card-body">
+            <label>Choose one cell type <span class="required">*</span></label>
+            <div class="choice-grid" role="radiogroup" aria-label="Cell type choices">
+              <label class="choice"><input type="radio" name="cellType" value="Prokaryotic" onchange="onCellTypeChange()" /><strong>Prokaryotic</strong><small>Small, no nucleus, no membrane-bound organelles.</small></label>
+              <label class="choice"><input type="radio" name="cellType" value="Animal-like eukaryotic" onchange="onCellTypeChange()" /><strong>Animal-like eukaryotic</strong><small>Nucleus, organelles, no cell wall.</small></label>
+              <label class="choice"><input type="radio" name="cellType" value="Plant-like eukaryotic" onchange="onCellTypeChange()" /><strong>Plant-like eukaryotic</strong><small>Nucleus, organelles, cell wall, often chloroplasts.</small></label>
+              <label class="choice"><input type="radio" name="cellType" value="Other eukaryotic" onchange="onCellTypeChange()" /><strong>Other eukaryotic</strong><small>Example: protist-like or fungus-like cell.</small></label>
+            </div>
+            <label for="cellTypeReason">Explain why this cell type fits your environment. Include nucleus/organelles and at least two supporting structures. <span class="required">*</span></label>
+            <textarea id="cellTypeReason" placeholder="Explain your choice using biology, not just preference." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="size">
+          <div class="card-header">
+            <h2>3. Microscope and Surface-Area-to-Volume Ratio</h2>
+            <p>Explain why cells are usually microscopic and why size matters.</p>
+          </div>
+          <div class="card-body">
+            <div class="mini-grid">
+              <div>
+                <label for="cellSize">Relative cell size <span class="required">*</span></label>
+                <select id="cellSize" onchange="updateProgress()">
+                  <option value="">Choose one</option>
+                  <option>Very small</option>
+                  <option>Small</option>
+                  <option>Medium</option>
+                  <option>Large for a cell</option>
+                </select>
+              </div>
+              <div>
+                <label for="exchangeNeed">Exchange need <span class="required">*</span></label>
+                <select id="exchangeNeed" onchange="updateProgress()">
+                  <option value="">Choose one</option>
+                  <option>Very high material exchange</option>
+                  <option>Moderate material exchange</option>
+                  <option>Lower material exchange</option>
+                </select>
+              </div>
+              <div>
+                <label for="microscopeNeed">Microscope need <span class="required">*</span></label>
+                <select id="microscopeNeed" onchange="updateProgress()">
+                  <option value="">Choose one</option>
+                  <option>Light microscope needed</option>
+                  <option>Electron microscope needed for details</option>
+                  <option>Visible only as a colony/tissue, not a single cell</option>
+                </select>
+              </div>
+            </div>
+            <label for="sizeReason" style="margin-top: 14px;">Explain how surface-area-to-volume ratio affects your cell's size. <span class="required">*</span></label>
+            <textarea id="sizeReason" placeholder="Connect cell size, surface area, volume, nutrient entry, and waste removal." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="membrane">
+          <div class="card-header">
+            <h2>4. Plasma Membrane Design</h2>
+            <p>Select membrane proteins and explain how the membrane controls movement into and out of the cell.</p>
+          </div>
+          <div class="card-body">
+            <label>Select at least three membrane protein functions <span class="required">*</span></label>
+            <div class="choice-grid" id="proteinChoices"></div>
+            <div class="feedback warn show" id="proteinCount">Select at least 3 membrane protein functions.</div>
+            <div class="field-grid" style="margin-top: 14px;">
+              <div>
+                <label for="easyMolecule">Molecule that crosses more easily <span class="required">*</span></label>
+                <input id="easyMolecule" type="text" placeholder="Example: oxygen or carbon dioxide" oninput="updateProgress()" />
+              </div>
+              <div>
+                <label for="helpMolecule">Molecule that needs help crossing <span class="required">*</span></label>
+                <input id="helpMolecule" type="text" placeholder="Example: glucose or sodium ion" oninput="updateProgress()" />
+              </div>
+            </div>
+            <label for="membraneReason" style="margin-top: 14px;">Explain your membrane design, including the phospholipid bilayer, selective passage, and your chosen proteins. <span class="required">*</span></label>
+            <textarea id="membraneReason" placeholder="Explain how the membrane helps the cell survive the assigned membrane challenge." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="structures">
+          <div class="card-header">
+            <h2>5. Internal Cell Structures</h2>
+            <p>Choose structures that fit your cell type. Then explain why each one matters.</p>
+          </div>
+          <div class="card-body">
+            <div class="callout"><strong>Requirement:</strong> Select at least 4 structures. For each selected structure, explain what it does and why your cell needs it.</div>
+            <div id="structureChoices" class="choice-grid"></div>
+            <div id="structureCount" class="feedback warn show">Select at least 4 structures.</div>
+            <div id="structureExplanations" class="structure-explanations"></div>
+          </div>
+        </article>
+
+        <article class="card" id="endomembrane">
+          <div class="card-header">
+            <h2>6. Endomembrane System</h2>
+            <p>Explain how the endomembrane system helps eukaryotic cells, or why prokaryotic cells do not have one.</p>
+          </div>
+          <div class="card-body">
+            <div id="endoPrompt" class="callout"><strong>Prompt:</strong> Choose a cell type first. This section will adapt to your choice.</div>
+            <label for="endomembraneReason">Endomembrane explanation <span class="required">*</span></label>
+            <textarea id="endomembraneReason" placeholder="For eukaryotes, include at least three components. For prokaryotes, explain why there is no endomembrane system and how basic functions still happen." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="energy">
+          <div class="card-header">
+            <h2>7. Energy Plan</h2>
+            <p>Explain how your cell obtains or uses energy.</p>
+          </div>
+          <div class="card-body">
+            <label>Choose the best energy strategy <span class="required">*</span></label>
+            <div class="choice-grid" role="radiogroup" aria-label="Energy strategy choices">
+              <label class="choice"><input type="radio" name="energyPlan" value="Mitochondria for cellular respiration" onchange="updateProgress()" /><strong>Mitochondria</strong><small>Uses cellular respiration to make ATP.</small></label>
+              <label class="choice"><input type="radio" name="energyPlan" value="Chloroplasts for photosynthesis" onchange="updateProgress()" /><strong>Chloroplasts</strong><small>Captures sunlight to make sugars.</small></label>
+              <label class="choice"><input type="radio" name="energyPlan" value="Both chloroplasts and mitochondria" onchange="updateProgress()" /><strong>Both</strong><small>Photosynthesis plus cellular respiration.</small></label>
+              <label class="choice"><input type="radio" name="energyPlan" value="Prokaryotic energy strategy without mitochondria or chloroplasts" onchange="updateProgress()" /><strong>Prokaryotic strategy</strong><small>Energy processes occur without membrane-bound organelles.</small></label>
+            </div>
+            <label for="energyReason">Explain why this energy strategy fits the environment. <span class="required">*</span></label>
+            <textarea id="energyReason" placeholder="Connect energy needs to mitochondria, chloroplasts, or prokaryotic energy processes." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="outside">
+          <div class="card-header">
+            <h2>8. Support and Outside-the-Cell Features</h2>
+            <p>Choose features that support the cell, help it keep shape, or connect it to other cells.</p>
+          </div>
+          <div class="card-body">
+            <label>Select at least two support or outside-cell features <span class="required">*</span></label>
+            <div class="choice-grid" id="outsideChoices"></div>
+            <div id="outsideCount" class="feedback warn show">Select at least 2 support or outside-cell features.</div>
+            <label for="outsideReason" style="margin-top: 14px;">Explain how these features help survival. <span class="required">*</span></label>
+            <textarea id="outsideReason" placeholder="Discuss cytoskeleton, cell wall, extracellular matrix, and/or cell junctions." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="stress">
+          <div class="card-header">
+            <h2>9. Stress Test</h2>
+            <p>Predict what happens if one key structure stops working.</p>
+          </div>
+          <div class="card-body">
+            <div class="callout"><strong>Your assigned stress-test structure:</strong> <span id="stressReminder">Generate your scenario first.</span></div>
+            <div class="field-grid">
+              <div>
+                <label for="failedStructure">Structure that fails <span class="required">*</span></label>
+                <input id="failedStructure" type="text" placeholder="Use the assigned stress-test structure or explain a substitute" oninput="updateProgress()" />
+              </div>
+              <div>
+                <label for="survivalOutcome">Would the cell survive? <span class="required">*</span></label>
+                <select id="survivalOutcome" onchange="updateProgress()">
+                  <option value="">Choose one</option>
+                  <option>Yes, but function would be reduced</option>
+                  <option>Maybe, depending on conditions</option>
+                  <option>No, the cell would likely die</option>
+                </select>
+              </div>
+            </div>
+            <label for="stressReason" style="margin-top: 14px;">Explain the normal function, what happens if it fails, and why the cell would or would not survive. <span class="required">*</span></label>
+            <textarea id="stressReason" placeholder="Use cause-and-effect reasoning. Avoid just saying the cell would be damaged." oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="reflection">
+          <div class="card-header">
+            <h2>10. Final Reflection</h2>
+            <p>Identify the most important structure and one tradeoff in your design.</p>
+          </div>
+          <div class="card-body">
+            <label for="reflectionReason">Reflection <span class="required">*</span></label>
+            <textarea id="reflectionReason" placeholder="What was the most important structure in your design? What tradeoff did you consider?" oninput="updateProgress()"></textarea>
+          </div>
+        </article>
+
+        <article class="card" id="report">
+          <div class="card-header">
+            <h2>Preview and Download</h2>
+            <p>Preview your final report. Then download the PDF and upload it to Canvas.</p>
+          </div>
+          <div class="card-body">
+            <div class="button-row">
+              <button class="btn-secondary" type="button" onclick="buildReport(true)">Generate Preview</button>
+              <button class="btn-primary" type="button" id="downloadBtn2" onclick="downloadPDF()" disabled>Download PDF</button>
+            </div>
+            <div id="reportFeedback" class="feedback"></div>
+            <div class="blueprint">
+              <div id="cellVisual" class="cell-visual"><div class="visual-label">Your cell blueprint will appear after preview.</div></div>
+              <div class="blueprint-list">
+                <h3>Selected Features</h3>
+                <div id="blueprintDetails">Preview your report to view selected features.</div>
+              </div>
+            </div>
+            <h3>Report Preview</h3>
+            <div class="report-preview" id="reportPreview">Your report preview will appear here.</div>
+            <div class="callout"><strong>Submission reminder:</strong> Download the PDF to your computer. Then upload that PDF to the Canvas assignment.</div>
+          </div>
+        </article>
+
+        <article class="card" id="rubric">
+          <div class="card-header">
+            <h2>Rubric Snapshot</h2>
+            <p>Use this checklist before submitting.</p>
+          </div>
+          <div class="card-body">
+            <details open><summary>Strong submissions include...</summary><div>
+              <ul>
+                <li>A clear cell type choice that matches the environment.</li>
+                <li>A correct surface-area-to-volume explanation.</li>
+                <li>A plasma membrane explanation with at least three protein functions.</li>
+                <li>At least four structures with accurate functions and survival connections.</li>
+                <li>An accurate endomembrane explanation or prokaryote alternative.</li>
+                <li>A realistic energy plan.</li>
+                <li>At least two support/outside features.</li>
+                <li>A cause-and-effect stress test.</li>
+                <li>A meaningful reflection and tradeoff.</li>
+              </ul>
+            </div></details>
+            <details><summary>Before you download...</summary><div>
+              <p>Read your report preview. Make sure every answer explains <strong>why</strong> your cell design helps survival, not just what each part is called.</p>
+            </div></details>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <div class="footer-note">
+      <strong>Instructor note:</strong> Host this file on GitHub Pages, then embed it in Canvas with an iframe. Replace the URL below with your published GitHub Pages URL:<br />
+      <code>&lt;iframe src="https://yourusername.github.io/your-repository/" width="100%" height="900" style="border:0;" loading="lazy"&gt;&lt;/iframe&gt;</code>
+    </div>
+  </div>
+
+  <script>
+    const scenarioEnvironments = [
+      "a very salty pond",
+      "the surface of human skin",
+      "inside the human intestine",
+      "a sunny plant leaf",
+      "deep ocean water near a thermal vent",
+      "a bacterial biofilm on a tooth",
+      "a plant root in nutrient-poor soil",
+      "a dry desert surface",
+      "a freshwater pond",
+      "inside an animal's bloodstream",
+      "a damp forest floor",
+      "inside heart muscle tissue"
+    ];
+
+    const survivalPressures = [
+      "rapid changes in water movement",
+      "limited nutrients",
+      "high exposure to outside chemicals",
+      "need for strong attachment",
+      "constant energy demand",
+      "risk of drying out",
+      "competition with nearby cells",
+      "need for fast communication",
+      "high pressure or physical stress",
+      "need to process or remove wastes"
+    ];
+
+    const membraneChallenges = [
+      "control water and ion movement carefully",
+      "bring in glucose or other nutrients efficiently",
+      "recognize signals from nearby cells",
+      "attach strongly to a surface or neighboring cells",
+      "prevent harmful molecules from entering",
+      "move wastes out quickly",
+      "respond to changes in the environment",
+      "maintain separation between inside and outside conditions"
+    ];
+
+    const stressStructures = [
+      "plasma membrane",
+      "transport protein",
+      "ribosomes",
+      "DNA or nucleus",
+      "cell wall",
+      "mitochondria",
+      "chloroplasts",
+      "Golgi apparatus",
+      "rough ER",
+      "cytoskeleton",
+      "lysosome or digestive vesicle",
+      "cell junction"
+    ];
+
+    const proteins = [
+      {name:"Transport proteins", desc:"Move specific molecules across the membrane."},
+      {name:"Receptor proteins", desc:"Receive signals from outside the cell."},
+      {name:"Recognition proteins", desc:"Help cells identify self, non-self, or nearby cells."},
+      {name:"Enzyme proteins", desc:"Speed up chemical reactions at the membrane."},
+      {name:"Attachment proteins", desc:"Anchor the cell to structures or other cells."},
+      {name:"Junction proteins", desc:"Help connect neighboring cells."}
+    ];
+
+    const prokStructures = [
+      "Plasma membrane", "Cytoplasm", "Ribosomes", "DNA/nucleoid region", "Cell wall", "Capsule", "Flagella", "Pili"
+    ];
+
+    const eukStructures = [
+      "Nucleus", "Ribosomes", "Rough ER", "Smooth ER", "Golgi apparatus", "Vesicles", "Lysosomes", "Vacuoles", "Mitochondria", "Chloroplasts", "Cytoskeleton", "Plasma membrane"
+    ];
+
+    const outsideFeatures = [
+      {name:"Cytoskeleton", desc:"Supports shape, movement, and internal organization."},
+      {name:"Plant cell wall", desc:"Rigid outer support made largely of cellulose."},
+      {name:"Bacterial cell wall", desc:"Protects and helps maintain bacterial cell shape."},
+      {name:"Extracellular matrix", desc:"Supports and organizes many animal cells outside the membrane."},
+      {name:"Tight junctions", desc:"Reduce leaking between neighboring animal cells."},
+      {name:"Anchoring junctions", desc:"Hold cells together during pulling or stress."},
+      {name:"Gap junctions", desc:"Allow direct communication between animal cells."},
+      {name:"Plasmodesmata", desc:"Channels that connect neighboring plant cells."}
+    ];
+
+    let currentScenario = null;
+    let lastReportText = "";
+
+    function $(id) { return document.getElementById(id); }
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(31, h) + str.charCodeAt(i) | 0;
+      }
+      return Math.abs(h);
+    }
+
+    function showFeedback(id, message, type) {
+      const box = $(id);
+      box.className = `feedback show ${type || "warn"}`;
+      box.textContent = message;
+    }
+
+    function clearFeedback(id) {
+      const box = $(id);
+      box.className = "feedback";
+      box.textContent = "";
+    }
+
+    function getRadio(name) {
+      const selected = document.querySelector(`input[name="${name}"]:checked`);
+      return selected ? selected.value : "";
+    }
+
+    function getChecked(name) {
+      return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
+    }
+
+    function setChecked(name, values) {
+      document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+        input.checked = values.includes(input.value);
+      });
+    }
+
+    function renderProteinChoices() {
+      const container = $("proteinChoices");
+      container.innerHTML = proteins.map((p, idx) => `
+        <label class="choice">
+          <input type="checkbox" name="proteins" value="${p.name}" onchange="updateProgress()" />
+          <strong>${p.name}</strong><small>${p.desc}</small>
+        </label>
+      `).join("");
+    }
+
+    function renderOutsideChoices() {
+      const container = $("outsideChoices");
+      container.innerHTML = outsideFeatures.map(f => `
+        <label class="choice">
+          <input type="checkbox" name="outsideFeatures" value="${f.name}" onchange="updateProgress()" />
+          <strong>${f.name}</strong><small>${f.desc}</small>
+        </label>
+      `).join("");
+    }
+
+    function renderStructureChoices(structureList) {
+      const container = $("structureChoices");
+      container.innerHTML = structureList.map(s => `
+        <label class="choice">
+          <input type="checkbox" name="structures" value="${s}" onchange="onStructureChange()" />
+          <strong>${s}</strong><small>Explain this structure below if selected.</small>
+        </label>
+      `).join("");
+      onStructureChange();
+    }
+
+    function onCellTypeChange() {
+      const type = getRadio("cellType");
+      if (type === "Prokaryotic") {
+        renderStructureChoices(prokStructures);
+        $("endoPrompt").innerHTML = "<strong>Prompt:</strong> Prokaryotic cells do not have a nucleus or membrane-bound organelles. Explain how this cell still carries out life functions using structures such as DNA, ribosomes, cytoplasm, and the plasma membrane.";
+      } else if (type) {
+        renderStructureChoices(eukStructures);
+        $("endoPrompt").innerHTML = "<strong>Prompt:</strong> Eukaryotic cells use the endomembrane system to make, modify, transport, store, or remove materials. Include at least three parts such as the nucleus, rough ER, smooth ER, Golgi apparatus, vesicles, lysosomes, vacuoles, or plasma membrane.";
+      }
+      updateCellVisual();
+      updateProgress();
+    }
+
+    function onStructureChange() {
+      const selected = getChecked("structures");
+      const area = $("structureExplanations");
+      const existing = {};
+      area.querySelectorAll("textarea").forEach(t => existing[t.dataset.structure] = t.value);
+      area.innerHTML = selected.map(s => `
+        <div class="structure-explanation">
+          <label for="explain_${safeId(s)}">${s}: function and survival reason <span class="required">*</span></label>
+          <textarea id="explain_${safeId(s)}" data-structure="${s}" placeholder="What does ${s} do, and why does your cell need it in this environment?" oninput="updateProgress()">${existing[s] || ""}</textarea>
+        </div>
+      `).join("");
+      updateProgress();
+    }
+
+    function safeId(str) { return str.replace(/[^a-z0-9]/gi, "_"); }
+
+    function randomFrom(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function generateScenario() {
+      const name = $("studentName").value.trim();
+      if (!name) {
+        showFeedback("scenarioFeedback", "Enter your name before generating your random scenario.", "bad");
+        return;
+      }
+      clearFeedback("scenarioFeedback");
+      currentScenario = {
+        environment: randomFrom(scenarioEnvironments),
+        pressure: randomFrom(survivalPressures),
+        membraneChallenge: randomFrom(membraneChallenges),
+        stressStructure: randomFrom(stressStructures)
+      };
+      $("scenarioOutput").style.display = "block";
+      $("scenarioIntro").textContent = `${name}, your cell must survive in ${currentScenario.environment}.`;
+      $("environmentText").textContent = currentScenario.environment;
+      $("pressureText").textContent = currentScenario.pressure;
+      $("membraneChallengeText").textContent = currentScenario.membraneChallenge;
+      $("stressStructureText").textContent = currentScenario.stressStructure;
+      $("stressReminder").textContent = currentScenario.stressStructure;
+      if (!$("failedStructure").value.trim()) $("failedStructure").value = currentScenario.stressStructure;
+      showFeedback("scenarioFeedback", "Scenario generated. Keep going and design a cell that fits these conditions.", "good");
+      updateProgress();
+      saveDraft(false);
+    }
+
+    function getStructureExplanations() {
+      const data = [];
+      document.querySelectorAll("#structureExplanations textarea").forEach(t => {
+        data.push({ structure: t.dataset.structure, explanation: t.value.trim() });
+      });
+      return data;
+    }
+
+    function updateProgress() {
+      const items = [];
+      items.push(!!$("studentName").value.trim());
+      items.push(!!currentScenario);
+      items.push(!!getRadio("cellType"));
+      items.push($("cellTypeReason").value.trim().length >= 40);
+      items.push(!!$("cellSize").value);
+      items.push(!!$("exchangeNeed").value);
+      items.push(!!$("microscopeNeed").value);
+      items.push($("sizeReason").value.trim().length >= 45);
+      items.push(getChecked("proteins").length >= 3);
+      items.push(!!$("easyMolecule").value.trim());
+      items.push(!!$("helpMolecule").value.trim());
+      items.push($("membraneReason").value.trim().length >= 60);
+      items.push(getChecked("structures").length >= 4);
+      const structureExplanations = getStructureExplanations();
+      items.push(structureExplanations.length >= 4 && structureExplanations.every(x => x.explanation.length >= 30));
+      items.push($("endomembraneReason").value.trim().length >= 60);
+      items.push(!!getRadio("energyPlan"));
+      items.push($("energyReason").value.trim().length >= 45);
+      items.push(getChecked("outsideFeatures").length >= 2);
+      items.push($("outsideReason").value.trim().length >= 45);
+      items.push(!!$("failedStructure").value.trim());
+      items.push(!!$("survivalOutcome").value);
+      items.push($("stressReason").value.trim().length >= 60);
+      items.push($("reflectionReason").value.trim().length >= 45);
+
+      const done = items.filter(Boolean).length;
+      const pct = Math.round((done / items.length) * 100);
+      $("progressFill").style.width = pct + "%";
+      $("progressText").textContent = pct + "%";
+
+      const proteinCount = getChecked("proteins").length;
+      if (proteinCount >= 3) showFeedback("proteinCount", `${proteinCount} membrane protein functions selected.`, "good");
+      else showFeedback("proteinCount", `Select at least 3 membrane protein functions. Current count: ${proteinCount}.`, "warn");
+
+      const structureCount = getChecked("structures").length;
+      if (structureCount >= 4) showFeedback("structureCount", `${structureCount} structures selected. Explain each selected structure below.`, "good");
+      else showFeedback("structureCount", `Select at least 4 structures. Current count: ${structureCount}.`, "warn");
+
+      const outsideCount = getChecked("outsideFeatures").length;
+      if (outsideCount >= 2) showFeedback("outsideCount", `${outsideCount} outside/support features selected.`, "good");
+      else showFeedback("outsideCount", `Select at least 2 support or outside-cell features. Current count: ${outsideCount}.`, "warn");
+
+      const complete = pct === 100;
+      $("downloadBtn").disabled = !complete;
+      $("downloadBtn2").disabled = !complete;
+      $("downloadBtn").className = complete ? "btn-primary" : "btn-disabled";
+      $("downloadBtn2").className = complete ? "btn-primary" : "btn-disabled";
+      updateCellVisual();
+    }
+
+    function updateCellVisual() {
+      const visual = $("cellVisual");
+      const type = getRadio("cellType");
+      visual.className = "cell-visual";
+      if (type === "Prokaryotic") visual.classList.add("prokaryotic");
+      if (type === "Plant-like eukaryotic") visual.classList.add("plant");
+      const env = currentScenario ? currentScenario.environment : "your environment";
+      visual.innerHTML = `<div class="visual-label">${type || "Cell type not selected yet"}<br><small>Designed for ${env}</small></div>`;
+    }
+
+    function validateReport() {
+      const problems = [];
+      if (!currentScenario) problems.push("Generate your survival scenario.");
+      if (!$("studentName").value.trim()) problems.push("Enter your name.");
+      if (!getRadio("cellType")) problems.push("Choose a cell type.");
+      if ($("cellTypeReason").value.trim().length < 40) problems.push("Add more detail to your cell type explanation.");
+      if (!$('cellSize').value || !$('exchangeNeed').value || !$('microscopeNeed').value) problems.push("Complete the microscope and cell size choices.");
+      if ($("sizeReason").value.trim().length < 45) problems.push("Add more detail to your surface-area-to-volume explanation.");
+      if (getChecked("proteins").length < 3) problems.push("Select at least three membrane protein functions.");
+      if (!$("easyMolecule").value.trim() || !$("helpMolecule").value.trim()) problems.push("Identify one molecule that crosses easily and one that needs help.");
+      if ($("membraneReason").value.trim().length < 60) problems.push("Add more detail to your membrane explanation.");
+      if (getChecked("structures").length < 4) problems.push("Select at least four structures.");
+      const exps = getStructureExplanations();
+      if (exps.length < 4 || !exps.every(x => x.explanation.length >= 30)) problems.push("Explain the function and survival reason for each selected structure.");
+      if ($("endomembraneReason").value.trim().length < 60) problems.push("Complete the endomembrane explanation.");
+      if (!getRadio("energyPlan") || $("energyReason").value.trim().length < 45) problems.push("Complete the energy plan.");
+      if (getChecked("outsideFeatures").length < 2 || $("outsideReason").value.trim().length < 45) problems.push("Complete the support/outside-cell feature section.");
+      if (!$("failedStructure").value.trim() || !$("survivalOutcome").value || $("stressReason").value.trim().length < 60) problems.push("Complete the stress test section.");
+      if ($("reflectionReason").value.trim().length < 45) problems.push("Complete the final reflection with a tradeoff.");
+      return problems;
+    }
+
+    function lineList(arr) {
+      return arr.length ? arr.map(x => `- ${x}`).join("\n") : "- Not selected";
+    }
+
+    function buildReport(scrollToReport = false) {
+      const problems = validateReport();
+      if (problems.length) {
+        showFeedback("reportFeedback", "Before downloading, fix: " + problems.join(" "), "bad");
+      } else {
+        showFeedback("reportFeedback", "Report is complete. Download your PDF and upload it to Canvas.", "good");
+      }
+
+      const selectedStructures = getChecked("structures");
+      const structureExps = getStructureExplanations();
+      const proteinList = getChecked("proteins");
+      const outsideList = getChecked("outsideFeatures");
+      const name = $("studentName").value.trim() || "Student";
+      const today = new Date().toLocaleDateString();
+      const report = [];
+
+      report.push("Cell Survival Design Lab");
+      report.push(`Student: ${name}`);
+      report.push(`Date: ${today}`);
+      report.push("");
+      report.push("1. Survival Environment");
+      report.push(`Environment: ${currentScenario ? currentScenario.environment : "Not generated"}`);
+      report.push(`Survival pressure: ${currentScenario ? currentScenario.pressure : "Not generated"}`);
+      report.push(`Membrane challenge: ${currentScenario ? currentScenario.membraneChallenge : "Not generated"}`);
+      report.push(`Assigned stress-test structure: ${currentScenario ? currentScenario.stressStructure : "Not generated"}`);
+      report.push("");
+      report.push("2. Cell Type");
+      report.push(`Chosen cell type: ${getRadio("cellType") || "Not selected"}`);
+      report.push($("cellTypeReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("3. Microscope and Cell Size Explanation");
+      report.push(`Relative size: ${$("cellSize").value || "Not selected"}`);
+      report.push(`Exchange need: ${$("exchangeNeed").value || "Not selected"}`);
+      report.push(`Microscope need: ${$("microscopeNeed").value || "Not selected"}`);
+      report.push("");
+      report.push("4. Surface-Area-to-Volume Ratio");
+      report.push($("sizeReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("5. Plasma Membrane Design");
+      report.push("Selected membrane protein functions:");
+      report.push(lineList(proteinList));
+      report.push(`Molecule that crosses more easily: ${$("easyMolecule").value.trim() || "Not provided"}`);
+      report.push(`Molecule that needs help crossing: ${$("helpMolecule").value.trim() || "Not provided"}`);
+      report.push($("membraneReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("6. Internal Cell Structures");
+      report.push("Selected structures:");
+      report.push(lineList(selectedStructures));
+      report.push("");
+      report.push("Structure explanations:");
+      if (structureExps.length) {
+        structureExps.forEach(item => {
+          report.push(`${item.structure}: ${item.explanation || "No explanation provided."}`);
+        });
+      } else {
+        report.push("No structure explanations provided.");
+      }
+      report.push("");
+      report.push("7. Endomembrane System");
+      report.push($("endomembraneReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("8. Energy Plan");
+      report.push(`Energy strategy: ${getRadio("energyPlan") || "Not selected"}`);
+      report.push($("energyReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("9. Support and Outside Features");
+      report.push("Selected features:");
+      report.push(lineList(outsideList));
+      report.push($("outsideReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("10. Stress Test");
+      report.push(`Failed structure: ${$("failedStructure").value.trim() || "Not provided"}`);
+      report.push(`Survival outcome: ${$("survivalOutcome").value || "Not selected"}`);
+      report.push($("stressReason").value.trim() || "No response provided.");
+      report.push("");
+      report.push("11. Final Reflection");
+      report.push($("reflectionReason").value.trim() || "No response provided.");
+
+      lastReportText = report.join("\n");
+      $("reportPreview").textContent = lastReportText;
+      $("blueprintDetails").innerHTML = `
+        <div class="pill-list">
+          <span class="pill">${getRadio("cellType") || "Cell type needed"}</span>
+          <span class="pill">${$("cellSize").value || "Size needed"}</span>
+          <span class="pill">${getRadio("energyPlan") || "Energy plan needed"}</span>
+        </div>
+        <strong>Structures</strong>
+        <ul>${selectedStructures.map(s => `<li>${s}</li>`).join("") || "<li>None selected yet</li>"}</ul>
+        <strong>Membrane proteins</strong>
+        <ul>${proteinList.map(s => `<li>${s}</li>`).join("") || "<li>None selected yet</li>"}</ul>
+      `;
+      updateCellVisual();
+      if (scrollToReport) $("report").scrollIntoView({behavior:"smooth", block:"start"});
+      return problems.length === 0;
+    }
+
+    function downloadPDF() {
+      const complete = buildReport(false);
+      if (!complete) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showFeedback("reportFeedback", "The PDF library did not load. Check your internet connection, then try again. You can also copy the report preview into a document and save it as a PDF.", "bad");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "letter" });
+      const margin = 54;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      let y = margin;
+
+      function addHeader(pageNum) {
+        doc.setFillColor(191, 49, 26);
+        doc.rect(0, 0, pageWidth, 38, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.text("Cell Survival Design Lab", margin, 24);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Page ${pageNum}`, pageWidth - margin - 42, 24);
+        doc.setTextColor(31, 41, 51);
+      }
+
+      function addWrappedText(text, options = {}) {
+        const fontSize = options.fontSize || 10.5;
+        const lineHeight = options.lineHeight || 14.5;
+        const isHeading = options.heading || false;
+        const spaceBefore = options.spaceBefore || 0;
+        y += spaceBefore;
+        doc.setFontSize(fontSize);
+        doc.setFont("helvetica", isHeading ? "bold" : "normal");
+        if (isHeading) doc.setTextColor(143, 31, 18);
+        else doc.setTextColor(31, 41, 51);
+        const lines = doc.splitTextToSize(text, pageWidth - margin * 2);
+        lines.forEach(line => {
+          if (y > pageHeight - margin) {
+            doc.addPage();
+            addHeader(doc.getNumberOfPages());
+            y = margin + 10;
+          }
+          doc.text(line, margin, y);
+          y += lineHeight;
+        });
+      }
+
+      addHeader(1);
+      y = margin + 10;
+      lastReportText.split("\n").forEach(raw => {
+        const line = raw.trimEnd();
+        if (/^\d+\. /.test(line) || line === "Cell Survival Design Lab") {
+          addWrappedText(line, {fontSize: line === "Cell Survival Design Lab" ? 16 : 12.5, lineHeight: line === "Cell Survival Design Lab" ? 20 : 17, heading: true, spaceBefore: line === "Cell Survival Design Lab" ? 0 : 8});
+        } else if (line === "") {
+          y += 6;
+        } else {
+          addWrappedText(line, {fontSize: 10.5, lineHeight: 14.5});
+        }
+      });
+
+      const safeName = ($("studentName").value.trim() || "student").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+      doc.save(`${safeName}-cell-survival-design-lab.pdf`);
+      showFeedback("reportFeedback", "PDF downloaded. Upload the file to the Canvas assignment.", "good");
+    }
+
+    function gatherState() {
+      return {
+        studentName: $("studentName").value,
+        currentScenario,
+        cellType: getRadio("cellType"),
+        cellTypeReason: $("cellTypeReason").value,
+        cellSize: $("cellSize").value,
+        exchangeNeed: $("exchangeNeed").value,
+        microscopeNeed: $("microscopeNeed").value,
+        sizeReason: $("sizeReason").value,
+        proteins: getChecked("proteins"),
+        easyMolecule: $("easyMolecule").value,
+        helpMolecule: $("helpMolecule").value,
+        membraneReason: $("membraneReason").value,
+        structures: getChecked("structures"),
+        structureExplanations: getStructureExplanations(),
+        endomembraneReason: $("endomembraneReason").value,
+        energyPlan: getRadio("energyPlan"),
+        energyReason: $("energyReason").value,
+        outsideFeatures: getChecked("outsideFeatures"),
+        outsideReason: $("outsideReason").value,
+        failedStructure: $("failedStructure").value,
+        survivalOutcome: $("survivalOutcome").value,
+        stressReason: $("stressReason").value,
+        reflectionReason: $("reflectionReason").value
+      };
+    }
+
+    function applyState(state) {
+      if (!state) return;
+      $("studentName").value = state.studentName || "";
+      currentScenario = state.currentScenario || null;
+      if (currentScenario) {
+        $("scenarioOutput").style.display = "block";
+        $("scenarioIntro").textContent = `${$("studentName").value || "Student"}, your cell must survive in ${currentScenario.environment}.`;
+        $("environmentText").textContent = currentScenario.environment;
+        $("pressureText").textContent = currentScenario.pressure;
+        $("membraneChallengeText").textContent = currentScenario.membraneChallenge;
+        $("stressStructureText").textContent = currentScenario.stressStructure;
+        $("stressReminder").textContent = currentScenario.stressStructure;
+      }
+      if (state.cellType) {
+        const ct = [...document.querySelectorAll('input[name="cellType"]')].find(input => input.value === state.cellType);
+        if (ct) ct.checked = true;
+        onCellTypeChange();
+      }
+      $("cellTypeReason").value = state.cellTypeReason || "";
+      $("cellSize").value = state.cellSize || "";
+      $("exchangeNeed").value = state.exchangeNeed || "";
+      $("microscopeNeed").value = state.microscopeNeed || "";
+      $("sizeReason").value = state.sizeReason || "";
+      setChecked("proteins", state.proteins || []);
+      $("easyMolecule").value = state.easyMolecule || "";
+      $("helpMolecule").value = state.helpMolecule || "";
+      $("membraneReason").value = state.membraneReason || "";
+      if (state.structures) {
+        setChecked("structures", state.structures || []);
+        onStructureChange();
+        (state.structureExplanations || []).forEach(item => {
+          const t = [...document.querySelectorAll('#structureExplanations textarea')].find(textarea => textarea.dataset.structure === item.structure);
+          if (t) t.value = item.explanation || "";
+        });
+      }
+      $("endomembraneReason").value = state.endomembraneReason || "";
+      if (state.energyPlan) {
+        const ep = [...document.querySelectorAll('input[name="energyPlan"]')].find(input => input.value === state.energyPlan);
+        if (ep) ep.checked = true;
+      }
+      $("energyReason").value = state.energyReason || "";
+      setChecked("outsideFeatures", state.outsideFeatures || []);
+      $("outsideReason").value = state.outsideReason || "";
+      $("failedStructure").value = state.failedStructure || "";
+      $("survivalOutcome").value = state.survivalOutcome || "";
+      $("stressReason").value = state.stressReason || "";
+      $("reflectionReason").value = state.reflectionReason || "";
+      updateProgress();
+    }
+
+    function cssEscape(value) {
+      if (window.CSS && CSS.escape) return CSS.escape(value);
+      return String(value).replace(/"/g, '\\"');
+    }
+
+    function saveDraft(show = true) {
+      try {
+        localStorage.setItem("cellSurvivalDesignDraft", JSON.stringify(gatherState()));
+        if (show) alert("Draft saved in this browser.");
+      } catch (e) {
+        if (show) alert("Draft could not be saved in this browser. You can still preview and download your PDF.");
+      }
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem("cellSurvivalDesignDraft");
+        if (!raw) { alert("No saved draft was found in this browser."); return; }
+        applyState(JSON.parse(raw));
+        alert("Draft loaded.");
+      } catch (e) {
+        alert("Draft could not be loaded.");
+      }
+    }
+
+    function clearAll() {
+      if (!confirm("Start over? This clears the current answers in this browser.")) return;
+      localStorage.removeItem("cellSurvivalDesignDraft");
+      currentScenario = null;
+      document.querySelectorAll("input[type='text'], input[type='number'], textarea").forEach(el => el.value = "");
+      document.querySelectorAll("select").forEach(el => el.selectedIndex = 0);
+      document.querySelectorAll("input[type='checkbox'], input[type='radio']").forEach(el => el.checked = false);
+      $("scenarioOutput").style.display = "none";
+      $("stressReminder").textContent = "Generate your scenario first.";
+      $("reportPreview").textContent = "Your report preview will appear here.";
+      $("blueprintDetails").textContent = "Preview your report to view selected features.";
+      $("cellVisual").className = "cell-visual";
+      $("cellVisual").innerHTML = '<div class="visual-label">Your cell blueprint will appear after preview.</div>';
+      renderStructureChoices(eukStructures);
+      updateProgress();
+      window.scrollTo({top: 0, behavior: "smooth"});
+    }
+
+    function init() {
+      renderProteinChoices();
+      renderOutsideChoices();
+      renderStructureChoices(eukStructures);
+      updateProgress();
+    }
+
+    init();
+  </script>
+</body>
+</html>
